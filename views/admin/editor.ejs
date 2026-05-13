@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title><%= page ? 'Editar' : 'Nova' %> Página — conteúdos 🔥</title>
+<link rel="stylesheet" href="/admin/css/style.css"/>
+<style>
+.media-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.media-row{display:flex;gap:8px;align-items:center}
+.media-row select{flex:0 0 90px}
+.media-row input{flex:1}
+.media-row .remove-btn{flex-shrink:0}
+.add-media-btn{background:none;border:1px dashed var(--border);color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-family:'DM Sans',sans-serif;width:100%;transition:all .2s}
+.add-media-btn:hover{border-color:var(--rose);color:var(--rose)}
+.plan-images-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.plan-img-row{display:flex;gap:8px;align-items:center}
+.plan-img-row input{flex:1}
+</style>
+</head>
+<body>
+<%- include('../partials/sidebar', { page: 'editor' }) %>
+<main class="main">
+  <div class="topbar">
+    <div>
+      <a href="/admin/pages" style="color:var(--muted);text-decoration:none;font-size:13px">&larr; Páginas</a>
+      <h1 style="margin-top:4px"><%= page ? 'Editar Página' : 'Nova Página' %></h1>
+    </div>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+  <div style="background:rgba(192,88,120,0.1);border:1px solid rgba(192,88,120,0.3);border-radius:10px;padding:12px 18px;color:var(--rose);margin-bottom:20px;font-size:13px">
+    Erro ao salvar. Verifique se o slug já está em uso.
+  </div>
+  <% } %>
+
+  <form method="POST" action="/admin/save" id="pageForm" onsubmit="syncJSON()">
+    <% if (page) { %><input type="hidden" name="id" value="<%= page.id %>"/><% } %>
+    <input type="hidden" name="plans_json" id="plans_json" value="<%= page ? JSON.stringify(page.plans) : '[]' %>"/>
+    <input type="hidden" name="exit_popup_json" id="exit_popup_json" value="<%= page ? JSON.stringify(page.exit_popup) : JSON.stringify({enabled:true,title:'Gira e descubra seu presente!',prizes:[{name:'Pack Grátis',link:''},{name:'Chamada de Vídeo',link:''}]}) %>"/>
+    <input type="hidden" name="sample_content_json" id="sample_content_json" value="<%= page ? JSON.stringify(page.sample_content) : '[]' %>"/>
+    <input type="hidden" name="basic_content_json" id="basic_content_json" value="<%= page ? JSON.stringify(page.basic_content) : '[]' %>"/>
+    <input type="hidden" name="premium_content_json" id="premium_content_json" value="<%= page ? JSON.stringify(page.premium_content) : '[]' %>"/>
+
+    <div class="editor-grid">
+      <!-- ═══ LEFT COL ═══ -->
+      <div>
+
+        <!-- Informações da Modelo -->
+        <div class="editor-section">
+          <div class="editor-section-title">Informações da Modelo</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nome *</label>
+              <input class="form-control" type="text" name="name" value="<%= page ? page.name : '' %>" required/>
+            </div>
+            <div class="form-group">
+              <label>Idade</label>
+              <input class="form-control" type="text" name="age" value="<%= page ? page.age : '' %>" placeholder="Ex: 22"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Slug (URL) *</label>
+            <input class="form-control" type="text" name="slug" id="slugInput" value="<%= page ? page.slug : '' %>" placeholder="ex: isabella-matos" required/>
+            <div style="font-size:11px;color:var(--muted);margin-top:5px">URL: seusite.com/<span id="slugPreview"><%= page ? page.slug : '...' %></span></div>
+          </div>
+          <div class="form-group">
+            <label>URL da Foto</label>
+            <input class="form-control" type="url" name="photo_url" value="<%= page ? page.photo_url : '' %>" placeholder="https://..."/>
+          </div>
+          <div class="form-group">
+            <label>URL do Fundo (desfocado atrás da foto)</label>
+            <input class="form-control" type="url" name="background_url" value="<%= page ? (page.background_url || '') : '' %>" placeholder="https://... (opcional)"/>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">Aparece desfocada atrás da foto. Use uma imagem chamativa da modelo.</div>
+          </div>
+          <div class="form-group">
+            <label>Bio</label>
+            <textarea class="form-control" name="bio" rows="3" placeholder="Descrição da modelo..."><%= page ? page.bio : '' %></textarea>
+          </div>
+        </div>
+
+        <!-- Roleta de Saída -->
+        <div class="editor-section">
+          <div class="editor-section-title">Roleta de Saída</div>
+          <% if (page) { %>
+          <div style="background:rgba(192,88,120,0.07);border:1px solid rgba(192,88,120,0.15);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--muted)">
+            🎁 Link que abre a roleta automaticamente:<br/>
+            <code style="color:var(--rose);font-size:12px">/<%= page.slug %>/presente</code>
+            — envie este link para leads como se fosse um presente
+          </div>
+          <% } %>
+          <div style="margin-bottom:14px">
+            <div class="plan-block-toggle">
+              <label class="toggle"><input type="checkbox" id="exitEnabled" <%= (page && page.exit_popup && page.exit_popup.enabled === true) ? 'checked' : '' %>><span class="toggle-slider"></span></label>
+              <span class="toggle-label">Roleta ativa</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Título do popup</label>
+            <input class="form-control" type="text" id="exitTitle" value="<%= page && page.exit_popup && page.exit_popup.title ? page.exit_popup.title : 'Gira e descubra seu presente!' %>"/>
+          </div>
+          <div style="margin-bottom:10px">
+            <label style="font-size:11px;font-weight:600;letter-spacing:0.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;display:block">Prêmios da Roleta (mín. 3)</label>
+            <div id="exitPrizesList"></div>
+            <button type="button" class="add-media-btn" onclick="addExitPrize()">+ Adicionar prêmio</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px">
+            O link pode ser: <code>/slug/premio/0</code> (página do prêmio configurada abaixo), <code>/chamada/gaby</code> (chamada de vídeo), ou qualquer URL externa.
+          </div>
+        </div>
+
+        <!-- Prêmios — conteúdo das páginas -->
+        <div class="editor-section">
+          <div class="editor-section-title">Conteúdo dos Prêmios</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Cada prêmio pode ter fotos e vídeos. O link do prêmio na roleta deve ser <code style="font-size:11px">/<%= page ? page.slug : 'slug' %>/premio/0</code>, <code style="font-size:11px">/premio/1</code>, etc.</div>
+          <div id="prizePagesContainer"></div>
+        </div>
+
+        <!-- Amostra Grátis -->
+        <div class="editor-section">
+          <div class="editor-section-title">Amostra Grátis</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Conteúdo exibido em <strong>/<%= page ? page.slug : 'slug' %>/amostra</strong>. O cliente só acessa uma vez.</div>
+          <div class="media-list" id="sampleList"></div>
+          <button type="button" class="add-media-btn" onclick="addMedia('sample')">+ Adicionar imagem ou vídeo</button>
+        </div>
+
+        <!-- Conteúdo Básico -->
+        <div class="editor-section">
+          <div class="editor-section-title">Conteúdo Básico</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Exibido em <strong>/<%= page ? page.slug : 'slug' %>/basico</strong>. Envie o link manualmente para quem pagar.</div>
+          <div class="media-list" id="basicList"></div>
+          <button type="button" class="add-media-btn" onclick="addMedia('basic')">+ Adicionar imagem ou vídeo</button>
+        </div>
+
+        <!-- Conteúdo Premium -->
+        <div class="editor-section">
+          <div class="editor-section-title">Conteúdo Premium</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Exibido em <strong>/<%= page ? page.slug : 'slug' %>/premium</strong>. Envie o link manualmente para quem pagar.</div>
+          <div class="media-list" id="premiumList"></div>
+          <button type="button" class="add-media-btn" onclick="addMedia('premium')">+ Adicionar imagem ou vídeo</button>
+        </div>
+
+      </div>
+
+      <!-- ═══ RIGHT COL ═══ -->
+      <div>
+        <div class="editor-section">
+          <div class="editor-section-title" style="display:flex;justify-content:space-between;align-items:center">
+            Planos
+            <span id="planCount" style="font-size:11px;color:var(--muted)">0/5</span>
+          </div>
+          <div id="plansContainer"></div>
+          <button type="button" class="add-plan-btn" id="addPlanBtn" onclick="addPlan()">+ Adicionar Plano</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Salvar Página</button>
+      <a href="/admin/pages" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</main>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────
+var plans = [];
+var sampleContent = [];
+var basicContent = [];
+var premiumContent = [];
+var exitPrizes = [];
+
+try { plans = JSON.parse(document.getElementById('plans_json').value) || []; } catch(e){}
+try { sampleContent = JSON.parse(document.getElementById('sample_content_json').value) || []; } catch(e){}
+try { basicContent = JSON.parse(document.getElementById('basic_content_json').value) || []; } catch(e){}
+try { premiumContent = JSON.parse(document.getElementById('premium_content_json').value) || []; } catch(e){}
+try {
+  var epRaw = JSON.parse(document.getElementById('exit_popup_json').value) || {};
+  exitPrizes = epRaw.prizes || [];
+} catch(e){}
+while (exitPrizes.length < 3) exitPrizes.push({ name: '', link: '', content: [] });
+
+var ACCENTS = ['#C41E3A','#8B1323','#1A56DB','#0E9F6E','#C27803'];
+
+// ── syncJSON — called on form submit ─────────────────────────
+function syncJSON() {
+  document.querySelectorAll('#plansContainer input[type="text"], #plansContainer input[type="url"], #plansContainer textarea').forEach(function(el) { el.dispatchEvent(new Event('input')); });
+  document.querySelectorAll('#sampleList input, #basicList input, #premiumList input').forEach(function(el) { el.dispatchEvent(new Event('input')); });
+  document.getElementById('plans_json').value = JSON.stringify(plans);
+  // Se prêmio tem item tipo "link", usar a URL dele como prize.link
+  exitPrizes.forEach(function(prize) {
+    var linkItem = (prize.content || []).find(function(c) { return c.type === 'link'; });
+    if (linkItem && linkItem.url) prize.link = linkItem.url;
+    // Remover itens de link do content (não são conteúdo de página)
+    prize.content = (prize.content || []).filter(function(c) { return c.type !== 'link'; });
+  });
+  var ep = {
+    enabled: document.getElementById('exitEnabled').checked,
+    title: document.getElementById('exitTitle').value,
+    prizes: exitPrizes
+  };
+  document.getElementById('exit_popup_json').value = JSON.stringify(ep);
+  document.getElementById('sample_content_json').value = JSON.stringify(sampleContent);
+  document.getElementById('basic_content_json').value = JSON.stringify(basicContent);
+  document.getElementById('premium_content_json').value = JSON.stringify(premiumContent);
+}
+
+// ── Exit prizes ───────────────────────────────────────────────
+function renderExitPrizes() {
+  var list = document.getElementById('exitPrizesList');
+  var pages = document.getElementById('prizePagesContainer');
+  if (!list || !pages) return;
+  list.innerHTML = '';
+  pages.innerHTML = '';
+
+  exitPrizes.forEach(function(prize, i) {
+    // Prize row in roleta section
+    var row = document.createElement('div');
+    row.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px';
+    row.innerHTML =
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">' +
+        '<span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;flex:1">Prêmio ' + (i+1) + '</span>' +
+        (exitPrizes.length > 3 ? '<button type="button" class="remove-btn" onclick="removeExitPrize(' + i + ')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' : '') +
+      '</div>' +
+      '<div class="form-row">' +
+        '<input class="form-control" type="text" placeholder="Nome (ex: Pack Grátis)" value="' + escHtml(prize.name||'') + '" oninput="exitPrizes[' + i + '].name=this.value;renderPrizePages()"/>' +
+        '<input class="form-control" type="text" placeholder="Link (ex: /slug/premio/' + i + ')" value="' + escHtml(prize.link||'') + '" oninput="exitPrizes[' + i + '].link=this.value"/>' +
+      '</div>';
+    list.appendChild(row);
+
+    // Prize content page section
+    var pageDiv = document.createElement('div');
+    pageDiv.style.cssText = 'margin-bottom:16px';
+    var prizeContent = prize.content || [];
+    var contentHtml = '';
+    prizeContent.forEach(function(item, ci) {
+      var isLink = item.type === 'link';
+      contentHtml +=
+        '<div class="media-row">' +
+          '<select class="form-control" onchange="onPrizeTypeChange(' + i + ',' + ci + ',this.value)">' +
+            '<option value="image"' + (item.type==='image'?' selected':'') + '>Imagem</option>' +
+            '<option value="video"' + (item.type==='video'?' selected':'') + '>Vídeo</option>' +
+            '<option value="link"'  + (isLink?' selected':'') + '>Link direto</option>' +
+          '</select>' +
+          '<input class="form-control" type="' + (isLink?'text':'url') + '" placeholder="' + (isLink?'Ex: /chamada/gaby':'https://...') + '" value="' + escHtml(item.url||'') + '" oninput="exitPrizes[' + i + '].content[' + ci + '].url=this.value' + (isLink?';exitPrizes[' + i + '].link=this.value':'') + '"/>' +
+          '<button type="button" class="remove-btn" onclick="removePrizeContent(' + i + ',' + ci + ')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
+        '</div>';
+    });
+    pageDiv.innerHTML =
+      '<div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">📦 ' + (prize.name || 'Prêmio ' + (i+1)) + ' — conteúdo</div>' +
+      '<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Use <strong>Imagem/Vídeo</strong> para criar uma página de conteúdo, ou <strong>Link direto</strong> para redirecionar (ex: chamada de vídeo).</div>' +
+      '<div class="media-list" id="prizeContent_' + i + '">' + contentHtml + '</div>' +
+      '<button type="button" class="add-media-btn" onclick="addPrizeContent(' + i + ')">+ Adicionar</button>';
+    pages.appendChild(pageDiv);
+
+    if (i < exitPrizes.length - 1) {
+      var sep = document.createElement('div');
+      sep.style.cssText = 'border-top:1px solid var(--border);margin:16px 0';
+      pages.appendChild(sep);
+    }
+  });
+}
+
+function renderPrizePages() { renderExitPrizes(); }
+
+function addExitPrize() {
+  exitPrizes.push({ name: '', link: '', content: [] });
+  renderExitPrizes();
+}
+function removeExitPrize(i) {
+  if (exitPrizes.length <= 3) return;
+  exitPrizes.splice(i, 1);
+  renderExitPrizes();
+}
+function onPrizeTypeChange(i, ci, newType) {
+  exitPrizes[i].content[ci].type = newType;
+  // If switching to link, clear prize.link so user sets it fresh
+  if (newType === 'link') exitPrizes[i].link = exitPrizes[i].content[ci].url || '';
+  renderExitPrizes();
+}
+function addPrizeContent(i) {
+  if (!exitPrizes[i].content) exitPrizes[i].content = [];
+  exitPrizes[i].content.push({ type: 'image', url: '' });
+  renderExitPrizes();
+}
+function removePrizeContent(i, ci) {
+  exitPrizes[i].content.splice(ci, 1);
+  renderExitPrizes();
+}
+
+// ── Media lists (sample / basic / premium) ───────────────────
+function renderMediaList(listId, arr, key) {
+  var container = document.getElementById(listId);
+  if (!container) return;
+  container.innerHTML = '';
+  arr.forEach(function(item, i) {
+    var row = document.createElement('div');
+    row.className = 'media-row';
+    row.innerHTML =
+      '<select class="form-control" onchange="updateMedia(\'' + key + '\',' + i + ',\'type\',this.value)">' +
+        '<option value="image"' + (item.type === 'image' ? ' selected' : '') + '>Imagem</option>' +
+        '<option value="video"' + (item.type === 'video' ? ' selected' : '') + '>Vídeo</option>' +
+      '</select>' +
+      '<input class="form-control" type="url" placeholder="https://..." value="' + escHtml(item.url || '') + '" ' +
+        'oninput="updateMedia(\'' + key + '\',' + i + ',\'url\',this.value)"/>' +
+      '<button type="button" class="remove-btn" onclick="removeMedia(\'' + key + '\',' + i + ')">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+      '</button>';
+    container.appendChild(row);
+  });
+}
+
+function addMedia(key) {
+  getArr(key).push({ type: 'image', url: '' });
+  renderMediaList(getListId(key), getArr(key), key);
+}
+
+function removeMedia(key, i) {
+  getArr(key).splice(i, 1);
+  renderMediaList(getListId(key), getArr(key), key);
+}
+
+function updateMedia(key, i, field, val) {
+  getArr(key)[i][field] = val;
+}
+
+function getArr(key) {
+  if (key === 'sample') return sampleContent;
+  if (key === 'basic') return basicContent;
+  return premiumContent;
+}
+function getListId(key) {
+  if (key === 'sample') return 'sampleList';
+  if (key === 'basic') return 'basicList';
+  return 'premiumList';
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── Plans ─────────────────────────────────────────────────────
+function renderPlans() {
+  var c = document.getElementById('plansContainer');
+  document.getElementById('planCount').textContent = plans.length + '/5';
+  document.getElementById('addPlanBtn').style.display = plans.length >= 5 ? 'none' : '';
+  c.innerHTML = '';
+  plans.forEach(function(plan, i) {
+    var div = document.createElement('div');
+    div.className = 'plan-item';
+
+    // Build images list HTML
+    var imagesHtml = '';
+    var imgs = plan.images || [];
+    imgs.forEach(function(url, ii) {
+      imagesHtml +=
+        '<div class="plan-img-row">' +
+          '<input class="form-control" type="url" value="' + escHtml(url) + '" placeholder="URL da imagem" ' +
+            'oninput="plans[' + i + '].images[' + ii + ']=this.value"/>' +
+          '<button type="button" class="remove-btn" onclick="removePlanImage(' + i + ',' + ii + ')">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+          '</button>' +
+        '</div>';
+    });
+
+    var featuresHtml = '';
+    (plan.features || []).forEach(function(f, fi) {
+      featuresHtml +=
+        '<div class="feature-row">' +
+          '<input class="form-control" value="' + escHtml(f) + '" oninput="plans[' + i + '].features[' + fi + ']=this.value" placeholder="Ex: 15 fotos exclusivas"/>' +
+          '<button type="button" class="remove-btn" onclick="removeFeature(' + i + ',' + fi + ')">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+          '</button>' +
+        '</div>';
+    });
+
+    var sampleChecked = plan.blocks && plan.blocks.sample_image && plan.blocks.sample_image.enabled ? 'checked' : '';
+    var descChecked = plan.blocks && plan.blocks.description && plan.blocks.description.enabled ? 'checked' : '';
+    var sampleUrl = (plan.blocks && plan.blocks.sample_image && plan.blocks.sample_image.url) || '';
+    var descText = (plan.blocks && plan.blocks.description && plan.blocks.description.text) || '';
+
+    div.innerHTML =
+      '<div class="plan-item-header">' +
+        '<span class="plan-item-title">' + escHtml(plan.name || 'Plano ' + (i+1)) + '</span>' +
+        '<div class="plan-item-actions">' +
+          (i > 0 ? '<button type="button" class="remove-btn" onclick="movePlan(' + i + ',-1)" title="Mover para cima"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg></button>' : '') +
+          (i < plans.length-1 ? '<button type="button" class="remove-btn" onclick="movePlan(' + i + ',1)" title="Mover para baixo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>' : '') +
+          '<button type="button" class="remove-btn" onclick="removePlan(' + i + ')" title="Remover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-row" style="margin-bottom:10px">' +
+        '<div class="form-group" style="margin:0"><label>Nome</label><input class="form-control" value="' + escHtml(plan.name||'') + '" oninput="plans[' + i + '].name=this.value;updateTitle(' + i + ',this.value)" placeholder="Ex: VIP"/></div>' +
+        '<div class="form-group" style="margin:0"><label>Preço</label><input class="form-control" value="' + escHtml(plan.price||'') + '" oninput="plans[' + i + '].price=this.value" placeholder="R$ 59,90"/></div>' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:10px"><label>Tagline</label><input class="form-control" value="' + escHtml(plan.tagline||'') + '" oninput="plans[' + i + '].tagline=this.value" placeholder="Ex: A experiência completa"/></div>' +
+      '<div class="form-row" style="margin-bottom:10px">' +
+        '<div class="form-group" style="margin:0"><label>Membros ativos</label><input class="form-control" type="number" value="' + (plan.member_count||0) + '" oninput="plans[' + i + '].member_count=+this.value" placeholder="0 = ocultar"/></div>' +
+        '<div class="form-group" style="margin:0"><label>Vagas restantes</label><input class="form-control" type="number" value="' + (plan.spots_left||0) + '" oninput="plans[' + i + '].spots_left=+this.value" placeholder="0 = ocultar"/></div>' +
+      '</div>' +
+      '<div class="form-row" style="margin-bottom:10px">' +
+        '<div class="form-group" style="margin:0">' +
+          '<label>Badge</label>' +
+          '<select class="form-control" onchange="plans[' + i + '].badge=this.value">' +
+            '<option value=""' + (!plan.badge?' selected':'') + '>Nenhum</option>' +
+            '<option value="MAIS POPULAR"' + (plan.badge==='MAIS POPULAR'?' selected':'') + '>Mais Popular</option>' +
+            '<option value="EXCLUSIVO"' + (plan.badge==='EXCLUSIVO'?' selected':'') + '>Exclusivo</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="form-group" style="margin:0">' +
+          '<label>Cor de destaque</label>' +
+          '<div class="color-row">' +
+            '<input type="color" value="' + escHtml(plan.accent||ACCENTS[i]||'#C41E3A') + '" onchange="plans[' + i + '].accent=this.value"/>' +
+            '<input class="form-control" value="' + escHtml(plan.accent||ACCENTS[i]||'#C41E3A') + '" onchange="plans[' + i + '].accent=this.value" placeholder="#C41E3A"/>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="form-group" style="margin-bottom:10px"><label>Link Checkout (Kirvano / etc.)</label><input class="form-control" type="url" value="' + escHtml(plan.link||'') + '" oninput="plans[' + i + '].link=this.value" placeholder="https://..."/></div>' +
+
+      // Plan images
+      '<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px;margin-bottom:10px">' +
+        '<label style="font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block">Fotos do Plano (carrossel)</label>' +
+        '<div class="plan-images-list" id="planImgs' + i + '">' + imagesHtml + '</div>' +
+        '<button type="button" class="add-media-btn" onclick="addPlanImage(' + i + ')">+ Foto</button>' +
+        '<div style="margin-top:10px"><label style="font-size:11px;color:var(--muted)">Imagem teaser (desfocada — sem outras fotos)</label>' +
+          '<input class="form-control" type="url" value="' + escHtml(plan.teaser_url||'') + '" oninput="plans[' + i + '].teaser_url=this.value" placeholder="URL da imagem de fundo desfocada" style="margin-top:4px"/>' +
+        '</div>' +
+      '</div>' +
+
+      // Features
+      '<div class="form-group" style="margin-bottom:10px">' +
+        '<label>Itens do plano</label>' +
+        '<div class="features-list" id="features_' + i + '">' + featuresHtml + '</div>' +
+        '<button type="button" class="add-feature-btn" onclick="addFeature(' + i + ')">+ Item</button>' +
+      '</div>' +
+
+      // Modal blocks
+      '<div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">' +
+        '<div style="font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Blocos do Modal</div>' +
+        '<div class="plan-block-toggle">' +
+          '<label class="toggle"><input type="checkbox" ' + sampleChecked + ' onchange="toggleBlock(' + i + ',\'sample_image\',this.checked)"><span class="toggle-slider"></span></label>' +
+          '<span class="toggle-label">Imagem de amostra no modal</span>' +
+        '</div>' +
+        (plan.blocks && plan.blocks.sample_image && plan.blocks.sample_image.enabled ?
+          '<input class="form-control" type="url" value="' + escHtml(sampleUrl) + '" oninput="plans[' + i + '].blocks.sample_image.url=this.value" placeholder="URL da imagem" style="margin:6px 0 10px"/>' : '') +
+        '<div class="plan-block-toggle">' +
+          '<label class="toggle"><input type="checkbox" ' + descChecked + ' onchange="toggleBlock(' + i + ',\'description\',this.checked)"><span class="toggle-slider"></span></label>' +
+          '<span class="toggle-label">Texto descritivo no modal</span>' +
+        '</div>' +
+        (plan.blocks && plan.blocks.description && plan.blocks.description.enabled ?
+          '<textarea class="form-control" oninput="plans[' + i + '].blocks.description.text=this.value" placeholder="Descrição no modal..." style="margin-top:6px">' + escHtml(descText) + '</textarea>' : '') +
+      '</div>';
+
+    c.appendChild(div);
+  });
+}
+
+function toggleBlock(i, blockKey, enabled) {
+  if (!plans[i].blocks) plans[i].blocks = {};
+  if (!plans[i].blocks[blockKey]) plans[i].blocks[blockKey] = {};
+  plans[i].blocks[blockKey].enabled = enabled;
+  renderPlans();
+}
+
+function updateTitle(i, val) {
+  var titles = document.querySelectorAll('.plan-item-title');
+  if (titles[i]) titles[i].textContent = val || 'Plano ' + (i+1);
+}
+
+function addPlan() {
+  if (plans.length >= 5) return;
+  plans.push({
+    name:'', price:'', tagline:'', badge:'',
+    accent: ACCENTS[plans.length] || '#C41E3A',
+    link:'', features:[], images:[], teaser_url:'', member_count:0, spots_left:0,
+    blocks: { sample_image:{enabled:false,url:''}, description:{enabled:false,text:''} }
+  });
+  renderPlans();
+}
+
+function removePlan(i) { plans.splice(i,1); renderPlans(); }
+function movePlan(i, dir) { var t=plans[i]; plans[i]=plans[i+dir]; plans[i+dir]=t; renderPlans(); }
+
+function addFeature(i) {
+  if (!plans[i].features) plans[i].features = [];
+  plans[i].features.push('');
+  renderPlans();
+}
+function removeFeature(i, fi) { plans[i].features.splice(fi,1); renderPlans(); }
+
+function addPlanImage(i) {
+  if (!plans[i].images) plans[i].images = [];
+  if (plans[i].images.length >= 8) return;
+  plans[i].images.push('');
+  renderPlans();
+}
+function removePlanImage(i, ii) {
+  plans[i].images.splice(ii,1);
+  renderPlans();
+}
+
+// ── Slug preview ──────────────────────────────────────────────
+document.getElementById('slugInput').addEventListener('input', function() {
+  document.getElementById('slugPreview').textContent = this.value || '...';
+});
+
+// ── Init ──────────────────────────────────────────────────────
+renderPlans();
+renderMediaList('sampleList', sampleContent, 'sample');
+renderMediaList('basicList', basicContent, 'basic');
+renderMediaList('premiumList', premiumContent, 'premium');
+renderExitPrizes();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Conteúdo <%= tipo === 'premium' ? 'Premium' : 'Básico' %> — <%= page.name %></title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap"/>
+<link rel="stylesheet" href="/client/css/style.css?v=<%= locals.v %>"/>
+</head>
+<body>
+
+<%
+  const isPremium = tipo === 'premium';
+  const content = isPremium ? page.premium_content : page.basic_content;
+  const images = (content || []).filter(function(i) { return i.type === 'image'; });
+  const videos = (content || []).filter(function(i) { return i.type === 'video'; });
+%>
+
+<div class="conteudo-page">
+
+  <div class="conteudo-header">
+    <div class="conteudo-tag <%= isPremium ? 'premium' : 'basic' %>">
+      <%= isPremium ? '⭐ CONTEÚDO PREMIUM' : 'CONTEÚDO BÁSICO' %>
+    </div>
+    <h1 class="conteudo-title"><%= page.name %></h1>
+  </div>
+
+  <% if (!content || content.length === 0) { %>
+  <div class="media-empty">Conteúdo em preparação. Volte em breve!</div>
+  <% } else { %>
+
+  <!-- VIDEOS — scroll horizontal -->
+  <% if (videos.length > 0) { %>
+  <div class="media-section">
+    <div class="media-section-label">🎬 Vídeos</div>
+    <div class="media-scroll-x">
+      <% videos.forEach(function(item, i) { %>
+      <div class="scroll-video-item">
+        <video playsinline preload="metadata" data-vi="v<%= i %>">
+          <source src="<%= item.url %>" type="video/mp4"/>
+        </video>
+        <div class="custom-video-ctrl" data-vi="v<%= i %>">
+          <div class="play-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#C41E3A"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- IMAGES — scroll horizontal com lightbox -->
+  <% if (images.length > 0) { %>
+  <div class="media-section">
+    <div class="media-section-label">📸 Fotos</div>
+    <div class="media-scroll-x">
+      <% images.forEach(function(item, i) { %>
+      <div class="scroll-img-item" data-img="<%= i %>" data-src="<%= item.url %>">
+        <img src="<%= item.url %>" alt="Foto <%= i+1 %>" draggable="false"/>
+        <div class="thumb-lupa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+  <% } %>
+
+  <% } %>
+  <div style="height:40px"></div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox-overlay" id="lightbox">
+  <button class="lightbox-close" id="lbClose">✕</button>
+  <button class="lightbox-prev" id="lbPrev">‹</button>
+  <img class="lightbox-img" id="lbImg" src="" alt="" draggable="false"/>
+  <button class="lightbox-next" id="lbNext">›</button>
+</div>
+
+<script>
+(function() {
+  document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+  document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && ['s','p','u','a'].indexOf(e.key.toLowerCase()) > -1) e.preventDefault();
+    if (e.ctrlKey && e.shiftKey && ['i','j'].indexOf(e.key.toLowerCase()) > -1) e.preventDefault();
+    if (e.key === 'F12') e.preventDefault();
+  });
+  document.querySelectorAll('img').forEach(function(el) {
+    el.addEventListener('dragstart', function(e) { e.preventDefault(); });
+  });
+
+  // ── Custom video controls ──────────────────────────────────
+  document.querySelectorAll('.custom-video-ctrl').forEach(function(ctrl) {
+    var vi = ctrl.getAttribute('data-vi');
+    var vid = document.querySelector('video[data-vi="' + vi + '"]');
+    if (!vid) return;
+    ctrl.addEventListener('click', function() {
+      if (vid.paused) {
+        document.querySelectorAll('video').forEach(function(v) { if (v !== vid) v.pause(); });
+        vid.play(); ctrl.classList.add('playing');
+      } else {
+        vid.pause(); ctrl.classList.remove('playing');
+      }
+    });
+    vid.addEventListener('ended', function() { ctrl.classList.remove('playing'); });
+    vid.addEventListener('pause', function() { ctrl.classList.remove('playing'); });
+    vid.addEventListener('play',  function() { ctrl.classList.add('playing'); });
+  });
+
+  // ── Lightbox ───────────────────────────────────────────────
+  var imgSrcs = [];
+  document.querySelectorAll('.scroll-img-item').forEach(function(el) {
+    imgSrcs.push(el.getAttribute('data-src'));
+  });
+
+  var lbOverlay = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lbImg');
+  var lbCurrent = 0;
+
+  function openLb(idx) {
+    lbCurrent = idx; lbImg.src = imgSrcs[idx];
+    lbOverlay.classList.add('open'); document.body.style.overflow = 'hidden';
+  }
+  function closeLb() { lbOverlay.classList.remove('open'); document.body.style.overflow = ''; }
+  function lbGo(dir) { lbCurrent = (lbCurrent + dir + imgSrcs.length) % imgSrcs.length; lbImg.src = imgSrcs[lbCurrent]; }
+
+  document.querySelectorAll('.scroll-img-item').forEach(function(el) {
+    el.addEventListener('click', function() { openLb(parseInt(el.getAttribute('data-img'))); });
+  });
+  document.getElementById('lbClose').addEventListener('click', closeLb);
+  document.getElementById('lbPrev').addEventListener('click', function() { lbGo(-1); });
+  document.getElementById('lbNext').addEventListener('click', function() { lbGo(1); });
+  lbOverlay.addEventListener('click', function(e) { if (e.target === lbOverlay) closeLb(); });
+
+  var lbTX = 0;
+  lbOverlay.addEventListener('touchstart', function(e) { lbTX = e.touches[0].clientX; }, { passive: true });
+  lbOverlay.addEventListener('touchend', function(e) {
+    var diff = lbTX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) lbGo(diff > 0 ? 1 : -1);
+  }, { passive: true });
+
+})();
+</script>
+</body>
+</html>

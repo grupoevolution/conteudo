@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard — conteúdos 🔥</title>
+<link rel="stylesheet" href="/admin/css/style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<%- include('../partials/sidebar', { page: 'dashboard' }) %>
+<main class="main">
+  <div class="topbar">
+    <h1>Dashboard</h1>
+    <a href="/admin/editor" class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nova Página
+    </a>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Visualizações</div>
+      <div class="stat-value stat-accent"><%= totalViews %></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Leads Únicos</div>
+      <div class="stat-value"><%= uniqueLeads %></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cliques em Planos</div>
+      <div class="stat-value stat-accent-gold"><%= totalClicks %></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Visualizações — últimos 14 dias</div>
+    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <span class="table-title">Páginas Ativas</span>
+      <a href="/admin/pages" class="btn btn-outline btn-sm">Ver todas</a>
+    </div>
+    <table>
+      <thead><tr><th>Nome</th><th>Slug</th><th>Status</th><th>Ação</th></tr></thead>
+      <tbody>
+        <% pages.forEach(p => { %>
+        <tr>
+          <td class="td-name"><%= p.name %></td>
+          <td><span class="td-slug">/<%= p.slug %></span></td>
+          <td><span class="badge <%= p.active ? 'badge-on' : 'badge-off' %>"><%= p.active ? 'Ativa' : 'Inativa' %></span></td>
+          <td class="actions">
+            <a href="/admin/editor/<%= p.id %>" class="btn btn-outline btn-sm">Editar</a>
+            <a href="/<%= p.slug %>" target="_blank" class="btn btn-outline btn-sm">Ver</a>
+          </td>
+        </tr>
+        <% }) %>
+        <% if (!pages.length) { %>
+        <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">Nenhuma página criada ainda</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</main>
+<script>
+const raw = <%- last14 %>;
+const last14days = [];
+for (let i = 13; i >= 0; i--) {
+  const d = new Date(); d.setDate(d.getDate() - i);
+  const key = d.toISOString().slice(0,10);
+  const found = raw.find(r => r.day === key);
+  last14days.push({ day: key.slice(5), c: found ? found.c : 0 });
+}
+const ctx = document.getElementById('chart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: last14days.map(d => d.day),
+    datasets: [{
+      data: last14days.map(d => d.c),
+      borderColor: '#C05878', backgroundColor: 'rgba(192,88,120,0.08)',
+      borderWidth: 2, fill: true, tension: 0.4,
+      pointBackgroundColor: '#C05878', pointRadius: 3
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(44,26,54,0.5)' }, ticks: { color: '#857088', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(44,26,54,0.5)' }, ticks: { color: '#857088', font: { size: 11 }, stepSize: 1 }, beginAtZero: true }
+    }
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login — conteúdos 🔥</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#07040C;color:#EEE6F0;font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.card{background:#18101F;border:1px solid #2C1A36;border-radius:20px;padding:48px 40px;width:100%;max-width:380px}
+.logo{text-align:center;margin-bottom:32px}
+.logo-wordmark{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:6px}
+.logo-word{font-size:22px;font-weight:800;letter-spacing:2.5px;background:linear-gradient(135deg,#fff 0%,#EEE6F0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo-flame{width:19px;height:26px;margin:0 1px;flex-shrink:0;position:relative;top:4px}
+.logo-sub{font-size:12px;color:#857088;margin-top:4px}
+label{display:block;font-size:12px;font-weight:500;color:#857088;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px}
+input{width:100%;background:#0F0A15;border:1px solid #2C1A36;border-radius:10px;padding:13px 16px;color:#EEE6F0;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s;margin-bottom:18px}
+input:focus{border-color:#C05878}
+button{width:100%;background:linear-gradient(135deg,#C05878,#7A1F3E);border:none;border-radius:10px;padding:14px;color:#fff;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:filter .2s}
+button:hover{filter:brightness(1.1)}
+.error{background:rgba(192,88,120,0.12);border:1px solid rgba(192,88,120,0.3);border-radius:8px;padding:10px 14px;font-size:13px;color:#C05878;margin-bottom:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">
+    <div class="logo-wordmark">
+      <span class="logo-word">CONTEÚD</span><svg class="logo-flame" viewBox="0 0 20 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 0 C10 0 3 6 3 14 C3 19 5 22 7 24 C7 20 9 18 10 16 C11 18 13 20 13 24 C15 22 17 19 17 14 C17 6 10 0 10 0Z" fill="url(#lf2)"/><path d="M10 12 C10 12 7 15 7 18 C7 20.5 8.5 22 10 22 C11.5 22 13 20.5 13 18 C13 15 10 12 10 12Z" fill="rgba(255,230,160,0.6)"/><defs><linearGradient id="lf2" x1="10" y1="0" x2="10" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFD060"/><stop offset="50%" stop-color="#FF6020"/><stop offset="100%" stop-color="#C41E3A"/></linearGradient></defs></svg><span class="logo-word">S</span>
+    </div>
+    <div class="logo-sub">Painel Administrativo</div>
+  </div>
+  <% if (error) { %>
+  <div class="error"><%= error %></div>
+  <% } %>
+  <form method="POST" action="/auth/login">
+    <label>Usuário</label>
+    <input type="text" name="username" autocomplete="username" required/>
+    <label>Senha</label>
+    <input type="password" name="password" autocomplete="current-password" required/>
+    <button type="submit">Entrar</button>
+  </form>
+</div>
+</body>
+</html>

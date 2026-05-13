@@ -1,0 +1,16 @@
+version: '3.8'
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASS=${ADMIN_PASS:-admin123}
+      - SESSION_SECRET=${SESSION_SECRET:-changeThisSecret}
+      - DATA_DIR=/app/data
+    volumes:
+      - biolink_data:/app/data
+    restart: unless-stopped
+volumes:
+  biolink_data:

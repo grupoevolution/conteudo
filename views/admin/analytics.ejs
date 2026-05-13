@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Analytics — conteúdos 🔥</title>
+<link rel="stylesheet" href="/admin/css/style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<%- include('../partials/sidebar', { page: 'pages' }) %>
+<main class="main">
+  <div class="topbar">
+    <div>
+      <a href="/admin/pages" style="color:var(--muted);text-decoration:none;font-size:13px">&larr; Páginas</a>
+      <h1 style="margin-top:4px"><%= page.name %> <span style="font-size:14px;color:var(--muted);font-weight:400">/<%= page.slug %></span></h1>
+    </div>
+    <a href="/<%= page.slug %>" target="_blank" class="btn btn-outline">Ver página</a>
+  </div>
+  <div class="analytics-grid">
+    <div class="stat-card"><div class="stat-label">Views Totais</div><div class="stat-value stat-accent"><%= stats.views %></div></div>
+    <div class="stat-card"><div class="stat-label">Leads Únicos</div><div class="stat-value"><%= stats.leads %></div></div>
+    <div class="stat-card"><div class="stat-label">Cliques Planos</div><div class="stat-value stat-accent-gold"><%= stats.clicks %></div></div>
+    <div class="stat-card"><div class="stat-label">Cliques WhatsApp</div><div class="stat-value"><%= stats.wpp %></div></div>
+  </div>
+  <div class="analytics-grid" style="margin-top:0">
+    <div class="stat-card"><div class="stat-label">Acessos Amostra</div><div class="stat-value"><%= stats.samples %></div></div>
+    <div class="stat-card"><div class="stat-label">Roleta Ativada</div><div class="stat-value"><%= stats.exits %></div></div>
+    <div class="stat-card"><div class="stat-label">Prêmios Ganhos</div><div class="stat-value stat-accent-gold"><%= stats.prizes %></div></div>
+    <div class="stat-card"><div class="stat-label">Conversão (%)</div><div class="stat-value"><%= stats.views > 0 ? (stats.clicks / stats.views * 100).toFixed(1) : '0.0' %>%</div></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Visualizações — últimos 14 dias</div>
+    <div class="chart-wrap"><canvas id="chart"></canvas></div>
+  </div>
+  <% if (planClicks.length) { %>
+  <div class="table-card">
+    <div class="table-header"><span class="table-title">Cliques por Plano</span></div>
+    <table>
+      <thead><tr><th>Plano</th><th>Cliques</th></tr></thead>
+      <tbody>
+        <% planClicks.forEach(r => { %>
+        <% let ed = {}; try { ed = JSON.parse(r.event_data); } catch(e){} %>
+        <tr><td class="td-name"><%= ed.plan_name || r.event_data %></td><td><%= r.c %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</main>
+<script>
+const raw = <%- last14 %>;
+const days = [];
+for (let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);const f=raw.find(r=>r.day===k);days.push({day:k.slice(5),c:f?f.c:0});}
+new Chart(document.getElementById('chart').getContext('2d'),{type:'line',data:{labels:days.map(d=>d.day),datasets:[{data:days.map(d=>d.c),borderColor:'#C05878',backgroundColor:'rgba(192,88,120,0.08)',borderWidth:2,fill:true,tension:0.4,pointBackgroundColor:'#C05878',pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(44,26,54,0.5)'},ticks:{color:'#857088',font:{size:11}}},y:{grid:{color:'rgba(44,26,54,0.5)'},ticks:{color:'#857088',font:{size:11},stepSize:1},beginAtZero:true}}}});
+</script>
+</body>
+</html>

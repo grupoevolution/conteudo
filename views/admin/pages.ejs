@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Páginas — conteúdos 🔥</title>
+<link rel="stylesheet" href="/admin/css/style.css"/>
+</head>
+<body>
+<%- include('../partials/sidebar', { page: 'pages' }) %>
+<main class="main">
+  <div class="topbar">
+    <h1>Páginas</h1>
+    <a href="/admin/editor" class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nova Página
+    </a>
+  </div>
+  <div class="table-card">
+    <table>
+      <thead><tr><th>Nome</th><th>Slug</th><th>Views</th><th>Leads</th><th>Cliques</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody>
+        <% pages.forEach(p => { %>
+        <tr>
+          <td class="td-name"><%= p.name %></td>
+          <td><span class="td-slug">/<%= p.slug %></span></td>
+          <td><%= p.views %></td>
+          <td><%= p.leads %></td>
+          <td><%= p.clicks %></td>
+          <td><span class="badge <%= p.active ? 'badge-on' : 'badge-off' %>"><%= p.active ? 'Ativa' : 'Inativa' %></span></td>
+          <td class="actions">
+            <a href="/admin/editor/<%= p.id %>" class="btn btn-outline btn-sm">Editar</a>
+            <a href="/admin/analytics/<%= p.id %>" class="btn btn-outline btn-sm">Analytics</a>
+            <form method="POST" action="/admin/duplicate/<%= p.id %>" style="display:inline">
+              <button type="submit" class="btn btn-outline btn-sm">Duplicar</button>
+            </form>
+            <a href="/<%= p.slug %>" target="_blank" class="btn btn-outline btn-sm">Ver</a>
+            <form method="POST" action="/admin/toggle/<%= p.id %>" style="display:inline">
+              <button type="submit" class="btn btn-outline btn-sm"><%= p.active ? 'Desativar' : 'Ativar' %></button>
+            </form>
+            <form method="POST" action="/admin/delete/<%= p.id %>" style="display:inline" onsubmit="return confirm('Excluir esta página?')">
+              <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+        <% if (!pages.length) { %>
+        <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px">Nenhuma página criada ainda. <a href="/admin/editor" style="color:var(--rose)">Criar agora</a></td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

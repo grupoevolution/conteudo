@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Chamada de vídeo — <%= call.model_name %></title>
+<meta name="theme-color" content="#000000"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:#fff}
+
+/* ── TELA 0: JÁ UTILIZADO ──────────────────────────── */
+#screenUsed{
+  position:fixed;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:#080808;z-index:10;padding:32px 28px;text-align:center;
+}
+.used-icon{
+  width:72px;height:72px;border-radius:50%;
+  background:rgba(255,59,48,0.12);border:1.5px solid rgba(255,59,48,0.25);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 20px;
+}
+.used-title{font-size:22px;font-weight:800;color:#fff;margin-bottom:10px;line-height:1.3}
+.used-sub{font-size:14px;color:rgba(255,255,255,.45);line-height:1.7;margin-bottom:32px;max-width:280px}
+.used-cta{
+  display:block;width:100%;max-width:320px;padding:17px;border-radius:16px;
+  background:linear-gradient(135deg,#C41E3A,#8B1323);color:#fff;
+  font-size:16px;font-weight:800;text-decoration:none;text-align:center;
+  box-shadow:0 8px 28px rgba(196,30,58,.4);
+}
+
+/* ── TELA 1: CHAMADA CHEGANDO ──────────────────────── */
+#screenRinging{
+  position:fixed;inset:0;display:flex;flex-direction:column;
+  background:#0a0a0a;z-index:10;
+}
+.ring-bg{
+  position:absolute;inset:0;background-size:cover;background-position:center;
+  filter:blur(22px);transform:scale(1.15);opacity:.5;
+}
+.ring-vignette{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.2) 0%,rgba(0,0,0,.8) 100%);
+}
+.ring-incoming{
+  position:relative;z-index:2;text-align:center;margin-top:28px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.ring-dot{width:7px;height:7px;border-radius:50%;background:#4CD964;flex-shrink:0}
+.ring-incoming-text{font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.ring-name{
+  position:relative;z-index:2;text-align:center;
+  font-size:36px;font-weight:800;letter-spacing:-.5px;color:#fff;
+  margin-top:8px;text-shadow:0 2px 20px rgba(0,0,0,.5);
+}
+.ring-photo-area{
+  position:relative;z-index:2;display:flex;justify-content:center;
+  margin-top:40px;flex:1;align-items:center;
+}
+.ring-pulse-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+@keyframes pulse1{0%,100%{transform:scale(1);opacity:.3}50%{transform:scale(1.15);opacity:.12}}
+@keyframes pulse2{0%,100%{transform:scale(1);opacity:.2}50%{transform:scale(1.28);opacity:.07}}
+.ring-p1{position:absolute;width:230px;height:230px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:pulse1 2.2s ease-in-out infinite}
+.ring-p2{position:absolute;width:265px;height:265px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);animation:pulse2 2.2s ease-in-out infinite .35s}
+.ring-photo{width:178px;height:178px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.2);box-shadow:0 8px 40px rgba(0,0,0,.6);display:block;background:#222}
+.ring-photo-ph{width:178px;height:178px;border-radius:50%;background:linear-gradient(135deg,#3a1a2e,#5a2a4e);border:3px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:68px;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+.ring-actions{
+  position:relative;z-index:2;margin-bottom:52px;
+  display:flex;align-items:flex-end;justify-content:center;gap:72px;padding:0 24px;
+}
+.ring-action{display:flex;flex-direction:column;align-items:center;gap:12px;background:none;border:none;color:#fff;cursor:pointer;touch-action:manipulation}
+.ring-action-circle{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 28px rgba(0,0,0,.5);transition:transform .15s}
+.ring-action-circle:active{transform:scale(.92)}
+.ring-action-circle.decline{background:#FF3B30}
+.ring-action-circle.answer{background:#34C759}
+.ring-action-label{font-size:13px;color:rgba(255,255,255,.7);font-weight:500}
+
+/* ── TELA 1.5: CONECTANDO ──────────────────────────── */
+#screenConnecting{
+  position:fixed;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:#0a0a0a;z-index:10;
+}
+.conn-ring{
+  width:120px;height:120px;border-radius:50%;position:relative;
+  display:flex;align-items:center;justify-content:center;margin-bottom:32px;
+}
+.conn-ring-photo{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.15);display:block;background:#222}
+.conn-ring-ph{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,#3a1a2e,#5a2a4e);display:flex;align-items:center;justify-content:center;font-size:42px}
+@keyframes connSpin{to{transform:rotate(360deg)}}
+.conn-ring-spinner{
+  position:absolute;inset:-8px;border-radius:50%;
+  border:2.5px solid transparent;
+  border-top-color:rgba(255,255,255,.6);
+  border-right-color:rgba(255,255,255,.2);
+  animation:connSpin 1s linear infinite;
+}
+.conn-label{font-size:16px;font-weight:600;color:rgba(255,255,255,.75);letter-spacing:.5px}
+.conn-dots span{animation:connDot 1.4s infinite;opacity:0}
+.conn-dots span:nth-child(2){animation-delay:.2s}
+.conn-dots span:nth-child(3){animation-delay:.4s}
+@keyframes connDot{0%,80%,100%{opacity:0}40%{opacity:1}}
+
+/* ── TELA 2: EM CHAMADA ────────────────────────────── */
+#screenCall{position:fixed;inset:0;display:none;background:#000;z-index:10}
+.call-model-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.call-model-ph{position:absolute;inset:0;background:linear-gradient(180deg,#1a0812 0%,#2d0f23 100%);display:flex;align-items:center;justify-content:center;font-size:100px}
+.call-top-grad{position:absolute;top:0;left:0;right:0;height:200px;background:linear-gradient(180deg,rgba(0,0,0,.75) 0%,transparent 100%);pointer-events:none;z-index:2}
+.call-bot-grad{position:absolute;bottom:0;left:0;right:0;height:210px;background:linear-gradient(0deg,rgba(0,0,0,.88) 0%,transparent 100%);pointer-events:none;z-index:2}
+.call-topbar{position:absolute;top:0;left:0;right:0;padding:52px 20px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5}
+.call-topbar-name{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.2px;text-align:center}
+.call-timer{font-size:14px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;margin-top:4px}
+.call-timer-dot{width:7px;height:7px;border-radius:50%;background:#4CD964;display:inline-block}
+.pip{position:absolute;bottom:130px;right:16px;width:96px;height:140px;border-radius:14px;overflow:hidden;border:2.5px solid rgba(255,255,255,.22);z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.6);background:#111}
+.pip video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.pip-ph{width:100%;height:100%;background:#111;display:flex;align-items:center;justify-content:center}
+.call-controls{position:absolute;bottom:0;left:0;right:0;padding:16px 0 calc(44px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:28px;z-index:5}
+.ctrl{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;color:#fff;cursor:pointer;touch-action:manipulation}
+.ctrl-circle{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .2s,transform .15s}
+.ctrl-circle:active{transform:scale(.92)}
+.ctrl-circle.inactive{background:rgba(255,255,255,.18)}
+.ctrl-circle.toggled{background:rgba(255,255,255,.88)}
+.ctrl-circle.hangup-btn{background:#FF3B30;width:70px;height:70px;box-shadow:0 6px 24px rgba(255,59,48,.45)}
+.ctrl-label{font-size:11px;color:rgba(255,255,255,.65);font-weight:500;letter-spacing:.2px}
+
+/* ── TELA 3: ENCERRADA ─────────────────────────────── */
+#screenEnded{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#080808;z-index:10;padding:32px 28px;text-align:center}
+.ended-photo{width:90px;height:90px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.12);margin-bottom:18px;display:block}
+.ended-photo-ph{width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#3a1a2e,#5a2a4e);border:2px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 18px}
+.ended-label{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:8px}
+.ended-name{font-size:24px;font-weight:800;color:#fff;margin-bottom:4px}
+.ended-dur{font-size:13px;color:rgba(255,255,255,.35);margin-bottom:36px}
+.ended-icon{font-size:42px;margin-bottom:12px}
+.ended-headline{font-size:19px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:10px}
+.ended-sub{font-size:13px;color:rgba(255,255,255,.42);line-height:1.7;margin-bottom:28px}
+.ended-cta{display:block;width:100%;max-width:320px;padding:17px;border-radius:16px;background:linear-gradient(135deg,#C41E3A,#8B1323);color:#fff;font-size:16px;font-weight:800;text-decoration:none;text-align:center;box-shadow:0 8px 28px rgba(196,30,58,.4)}
+</style>
+</head>
+<body>
+
+<!-- ═══ TELA 0: JÁ UTILIZADO ═══════════════════════════ -->
+<div id="screenUsed">
+  <div class="used-icon">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF3B30" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </div>
+  <h2 class="used-title">Presente já utilizado</h2>
+  <p class="used-sub">Essa chamada era uma cortesia exclusiva e já foi acessada. Para ter acesso ilimitado à <%= call.model_name %>, escolha seu plano.</p>
+  <a href="<%= call.redirect_link || '#' %>" class="used-cta">Ver planos exclusivos →</a>
+</div>
+
+<!-- ═══ TELA 1: CHAMADA CHEGANDO ════════════════════════ -->
+<div id="screenRinging">
+  <% if (call.model_photo) { %>
+  <div class="ring-bg" style="background-image:url('<%= call.model_photo %>')"></div>
+  <% } %>
+  <div class="ring-vignette"></div>
+
+  <div class="ring-incoming" style="margin-top:48px">
+    <div class="ring-dot"></div>
+    <span class="ring-incoming-text">Chamada de vídeo recebida</span>
+  </div>
+  <div class="ring-name"><%= call.model_name %></div>
+
+  <div class="ring-photo-area">
+    <div class="ring-pulse-wrap">
+      <div class="ring-p2"></div>
+      <div class="ring-p1"></div>
+      <% if (call.model_photo) { %>
+      <img class="ring-photo" src="<%= call.model_photo %>" alt="<%= call.model_name %>" draggable="false"/>
+      <% } else { %>
+      <div class="ring-photo-ph">👩</div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="ring-actions">
+    <button class="ring-action" id="declineBtn">
+      <div class="ring-action-circle decline">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="white"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07C9.44 17.29 7.76 15.32 6 12.65A19.65 19.65 0 0 1 3 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L9.17 9.82"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+      </div>
+      <span class="ring-action-label">Recusar</span>
+    </button>
+    <button class="ring-action" id="answerBtn">
+      <div class="ring-action-circle answer">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="white"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      </div>
+      <span class="ring-action-label">Aceitar</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ TELA 1.5: CONECTANDO ════════════════════════════ -->
+<div id="screenConnecting">
+  <div class="conn-ring">
+    <div class="conn-ring-spinner"></div>
+    <% if (call.model_photo) { %>
+    <img class="conn-ring-photo" src="<%= call.model_photo %>" alt="<%= call.model_name %>"/>
+    <% } else { %>
+    <div class="conn-ring-ph">👩</div>
+    <% } %>
+  </div>
+  <div class="conn-label">Conectando<span class="conn-dots"><span>.</span><span>.</span><span>.</span></span></div>
+</div>
+
+<!-- ═══ TELA 2: EM CHAMADA ══════════════════════════════ -->
+<div id="screenCall">
+  <% if (call.video_url) { %>
+  <video class="call-model-video" id="callVideo" playsinline>
+    <source src="<%= call.video_url %>" type="video/mp4"/>
+  </video>
+  <% } else { %>
+  <div class="call-model-ph">👩</div>
+  <% } %>
+  <div class="call-top-grad"></div>
+  <div class="call-bot-grad"></div>
+
+  <div class="call-topbar">
+    <div class="call-topbar-name"><%= call.model_name %></div>
+    <div class="call-timer" id="callTimer"><span class="call-timer-dot"></span>0:00</div>
+  </div>
+
+  <div class="pip" id="pipWrap">
+    <video id="userCamera" autoplay playsinline muted></video>
+    <div class="pip-ph" id="pipOff" style="display:none">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/><line x1="1" y1="1" x2="23" y2="23" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/></svg>
+    </div>
+  </div>
+
+  <div class="call-controls">
+    <button class="ctrl" id="camBtn">
+      <div class="ctrl-circle inactive" id="camCircle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      </div>
+      <span class="ctrl-label" id="camLabel">Câmera</span>
+    </button>
+    <button class="ctrl" id="hangupBtn">
+      <div class="ctrl-circle hangup-btn">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07C9.44 17.29 7.76 15.32 6 12.65A19.65 19.65 0 0 1 3 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L9.17 9.82"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+      </div>
+      <span class="ctrl-label">Desligar</span>
+    </button>
+    <button class="ctrl" id="micBtn">
+      <div class="ctrl-circle inactive" id="micCircle">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </div>
+      <span class="ctrl-label" id="micLabel">Microfone</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ TELA 3: ENCERRADA ════════════════════════════════ -->
+<div id="screenEnded">
+  <% if (call.model_photo) { %>
+  <img class="ended-photo" src="<%= call.model_photo %>" alt="<%= call.model_name %>" draggable="false"/>
+  <% } else { %>
+  <div class="ended-photo-ph">👩</div>
+  <% } %>
+  <div class="ended-label">Chamada encerrada</div>
+  <div class="ended-name"><%= call.model_name %></div>
+  <div class="ended-dur" id="endedDuration">Duração: 0:00</div>
+  <% if (call.category === 'vip') { %>
+  <div class="ended-icon">💎</div>
+  <div class="ended-headline">Obrigada por ser VIP!</div>
+  <div class="ended-sub">Você é especial para mim. Acesse<br>todo o conteúdo exclusivo quando quiser</div>
+  <% } else { %>
+  <div class="ended-icon">🔥</div>
+  <div class="ended-headline">Quer mais tempo com ela?</div>
+  <div class="ended-sub">Acesse o conteúdo completo e fique<br>com ela quando e quantas vezes quiser</div>
+  <% } %>
+  <% if (call.redirect_link) { %>
+  <a href="<%= call.redirect_link %>" class="ended-cta"><%= call.category === 'vip' ? 'Acessar área VIP →' : 'Ver planos exclusivos →' %></a>
+  <% } %>
+</div>
+
+<script>
+(function() {
+  var SLUG        = <%- JSON.stringify(call.slug) %>;
+  var REDIRECT    = <%- JSON.stringify(call.redirect_link || '') %>;
+  var CALL_KEY    = 'chamada_' + SLUG + '_seen';
+
+  var sUsed         = document.getElementById('screenUsed');
+  var sRinging      = document.getElementById('screenRinging');
+  var sConnecting   = document.getElementById('screenConnecting');
+  var sCall         = document.getElementById('screenCall');
+  var sEnded        = document.getElementById('screenEnded');
+  var callVideo   = document.getElementById('callVideo');
+  var userCamera  = document.getElementById('userCamera');
+  var pipOff      = document.getElementById('pipOff');
+  var timerEl     = document.getElementById('callTimer');
+  var endedDurEl  = document.getElementById('endedDuration');
+
+  var sec = 0, timerInterval = null, camStream = null;
+  var micOn = true, camOn = true;
+
+  function fmt(s) { return Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60); }
+
+  // ── Verificar acesso anterior ──────────────────────
+  if (localStorage.getItem(CALL_KEY)) {
+    sRinging.style.display = 'none';
+    sUsed.style.display = 'flex';
+    return;
+  }
+
+  // ── Atender ───────────────────────────────────────
+  document.getElementById('answerBtn').addEventListener('click', function() {
+    localStorage.setItem(CALL_KEY, '1');
+    sRinging.style.display = 'none';
+    sConnecting.style.display = 'flex';
+
+    // Solicitar câmera durante a tela de conectando
+    var camPromise = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+      ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+          .then(function(stream) { camStream = stream; userCamera.srcObject = stream; })
+          .catch(function() { camOn = false; })
+      : Promise.resolve();
+
+    // Aguardar ~3.5s e então entrar na chamada
+    setTimeout(function() {
+      sConnecting.style.display = 'none';
+      sCall.style.display = 'block';
+
+      if (!camStream) {
+        userCamera.style.display = 'none';
+        pipOff.style.display = 'flex';
+        updateCamBtn();
+      }
+
+      if (callVideo) {
+        callVideo.muted = false;
+        callVideo.play().catch(function(){});
+        callVideo.addEventListener('ended', endCall);
+      }
+
+      timerInterval = setInterval(function() {
+        sec++;
+        timerEl.innerHTML = '<span class="call-timer-dot"></span>' + fmt(sec);
+      }, 1000);
+    }, 3500);
+  });
+
+  // ── Recusar ───────────────────────────────────────
+  document.getElementById('declineBtn').addEventListener('click', function() {
+    sRinging.style.display = 'none';
+    sEnded.style.display = 'flex';
+  });
+
+  // ── Desligar ──────────────────────────────────────
+  document.getElementById('hangupBtn').addEventListener('click', endCall);
+
+  function endCall() {
+    clearInterval(timerInterval);
+    if (callVideo) { callVideo.pause(); }
+    if (camStream) { camStream.getTracks().forEach(function(t){ t.stop(); }); }
+    sCall.style.display = 'none';
+    sRinging.style.display = 'none';
+    sEnded.style.display = 'flex';
+    endedDurEl.textContent = 'Duração: ' + fmt(sec);
+  }
+
+  // ── Microfone toggle ──────────────────────────────
+  document.getElementById('micBtn').addEventListener('click', function() {
+    micOn = !micOn;
+    var c = document.getElementById('micCircle');
+    var l = document.getElementById('micLabel');
+    c.classList.toggle('inactive', micOn);
+    c.classList.toggle('toggled', !micOn);
+    c.innerHTML = micOn
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/><line x1="1" y1="1" x2="23" y2="23" stroke="#FF3B30" stroke-width="2.5"/></svg>';
+    l.textContent = micOn ? 'Microfone' : 'Mudo';
+  });
+
+  // ── Câmera toggle ─────────────────────────────────
+  function updateCamBtn() {
+    var c = document.getElementById('camCircle');
+    var l = document.getElementById('camLabel');
+    c.classList.toggle('inactive', camOn);
+    c.classList.toggle('toggled', !camOn);
+    c.innerHTML = camOn
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/><line x1="1" y1="1" x2="23" y2="23" stroke="#FF3B30" stroke-width="2.5"/></svg>';
+    l.textContent = camOn ? 'Câmera' : 'Câm. off';
+    if (camOn) { userCamera.style.display = 'block'; pipOff.style.display = 'none'; }
+    else { userCamera.style.display = 'none'; pipOff.style.display = 'flex'; }
+  }
+
+  document.getElementById('camBtn').addEventListener('click', function() {
+    if (!camStream) return;
+    camOn = !camOn;
+    camStream.getVideoTracks().forEach(function(t){ t.enabled = camOn; });
+    updateCamBtn();
+  });
+
+})();
+</script>
+</body>
+</html>
